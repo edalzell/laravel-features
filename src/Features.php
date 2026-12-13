@@ -296,8 +296,7 @@ class Features
     }
 
     /**
-     * The feature's own file merges at `{group}.{file}`; any other file at its
-     * name, so `database.connections.php` adds to `database.connections`.
+     * Any file but the feature's own merges at its name: `database.connections.php` → `database.connections`.
      */
     public function registerConfig(): static
     {
@@ -444,8 +443,8 @@ class Features
 
     private function configMergeKey(SplFileInfo $file): string
     {
-        if ($file->getFilenameWithoutExtension() !== $this->configFile()) {
-            return $file->getFilenameWithoutExtension();
+        if (($name = $file->getFilenameWithoutExtension()) !== $this->configFile()) {
+            return $name;
         }
 
         return $this->join('.', $this->configGroup, $this->configFile());
