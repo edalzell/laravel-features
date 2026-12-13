@@ -2,6 +2,8 @@
 
 namespace Edalzell\Features;
 
+use Illuminate\Support\Collection;
+
 class ArrayMerge
 {
     /**
@@ -15,11 +17,7 @@ class ArrayMerge
      */
     public static function deep(array $base, array $overrides): array
     {
-        return collect($base)
-            ->replace(collect($overrides)->map(
-                fn (mixed $value, int|string $key) => self::value($base[$key] ?? null, $value),
-            ))
-            ->all();
+        return collect($base)->replace(self::merged($base, $overrides))->all();
     }
 
     /**
@@ -28,6 +26,19 @@ class ArrayMerge
     private static function isMap(mixed $value): bool
     {
         return is_array($value) && ! array_is_list($value);
+    }
+
+    /**
+     * The overrides, each merged with the base's value under the same key.
+     *
+     * @param  array<array-key, mixed>  $base
+     * @param  array<array-key, mixed>  $overrides
+     * @return Collection<array-key, mixed>
+     */
+    private static function merged(array $base, array $overrides): Collection
+    {
+        return collect($overrides)
+            ->map(fn (mixed $value, int|string $key) => self::value($base[$key] ?? null, $value));
     }
 
     /**
