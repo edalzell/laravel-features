@@ -11,6 +11,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Events\DiscoverEvents;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -295,13 +297,17 @@ class Features
         return $this;
     }
 
+    /**
+     * Any file but the feature's own merges at its name through `ArrayMerge::deep()`, so `database.php`
+     * with a `connections.timezones` key adds a connection and keeps the app's.
+     */
     public function registerConfig(): static
     {
-        if (! $this->has($path = $this->configRelativePath())) {
+        if (! $this->has('config')) {
             return $this;
         }
 
-        $this->callProtected('mergeConfigFrom', $this->pathTo($path), $this->configMergeKey());
+        collect($this->finder('config')->depth(0))->each($this->mergeConfig(...));
 
         return $this;
     }
@@ -431,6 +437,12 @@ class Features
     private function callProtected(string $method, mixed ...$args): mixed
     {
         return (new ReflectionMethod($this->provider, $method))->invoke($this->provider, ...$args);
+    }
+
+    /** @return array<array-key, mixed> */
+    private function configDefaults(SplFileInfo $file): array
+    {
+        return require $this->pathTo("config/{$file->getFilename()}");
     }
 
     private function configFile(): string
@@ -574,6 +586,28 @@ class Features
         }
 
         Route::group($group, fn () => $this->callProtected('loadRoutesFrom', $path));
+    }
+
+    private function mergeConfig(SplFileInfo $file): void
+    {
+        if ($file->getFilenameWithoutExtension() === $this->configFile()) {
+            $this->callProtected('mergeConfigFrom', $this->pathTo($this->configRelativePath()), $this->configMergeKey());
+
+            return;
+        }
+
+        $this->mergeConfigRecursively($file);
+    }
+
+    private function mergeConfigRecursively(SplFileInfo $file): void
+    {
+        if (App::configurationIsCached()) {
+            return;
+        }
+
+        $key = $file->getFilenameWithoutExtension();
+
+        Config::set($key, ArrayMerge::deep($this->configDefaults($file), Config::array($key, [])));
     }
 
     /** @return array<string, string> */

@@ -35,6 +35,8 @@ Each feature behaves like a mini Laravel app. The following are auto-registered 
 
 Config and views are offered to `vendor:publish` as `{slug}-config` and `{slug}-views`; the views land in `resources/views/vendor/{slug}`, where Laravel already looks for overrides of the `{slug}::` namespace.
 
+Any other file in `config/` is merged at its own name, keyed arrays key by key and lists replaced whole, so a feature can add to a key it doesn't own: `config/database.php` returning `['connections' => ['timezones' => [...]]]` adds `database.connections.timezones`, and the app's own values win. Only the feature's own file is published.
+
 ## Upgrade
 
 ### 1.x to 2.0
