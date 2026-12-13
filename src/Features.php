@@ -297,7 +297,7 @@ class Features
     }
 
     /**
-     * Any file but the feature's own merges at its name through `RecursiveConfig`, so `database.php`
+     * Any file but the feature's own merges at its name through `ArrayMerge::deep()`, so `database.php`
      * with a `connections.timezones` key adds a connection and keeps the app's.
      */
     public function registerConfig(): static
@@ -600,7 +600,7 @@ class Features
 
         $config = $this->app->make('config');
 
-        $config->set($key, RecursiveConfig::merge(require $path, $config->get($key, [])));
+        $config->set($key, ArrayMerge::deep(require $path, $config->get($key, [])));
     }
 
     /** @return array<string, string> */
