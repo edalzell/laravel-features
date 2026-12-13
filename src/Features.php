@@ -7,11 +7,11 @@ use Edalzell\Features\Attributes\BootAfter;
 use Edalzell\Features\Attributes\ListensTo;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Events\DiscoverEvents;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -595,7 +595,7 @@ class Features
 
     private function mergeConfigRecursively(string $path, string $key): void
     {
-        if ($this->app instanceof CachesConfiguration && $this->app->configurationIsCached()) {
+        if (App::configurationIsCached()) {
             return;
         }
 

@@ -64,11 +64,8 @@ it('merges extra config files outside the config group', function () {
 
 it('wont merge extra config files when config is cached', function () {
     tap(mockOnDemandDisk('features/TwoWords'))->put('config/listings.php', "<?php return ['per_page' => 10];");
-    $app = mock(Application::class)
-        ->makePartial()
-        ->shouldReceive('configurationIsCached')->andReturn(true)
-        ->getMock();
-    [$features] = mockFeatures(app: $app);
+    app()->instance('config_loaded_from_cache', true);
+    [$features] = mockFeatures();
 
     $features->registerConfig();
 
