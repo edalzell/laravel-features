@@ -14,12 +14,11 @@ class RecursiveConfig
      */
     public static function merge(array $defaults, array $overrides): array
     {
-        return array_replace(
-            $defaults,
-            collect($overrides)
-                ->map(fn (mixed $value, int|string $key) => self::value($defaults[$key] ?? null, $value))
-                ->all(),
-        );
+        return collect($defaults)
+            ->replace(collect($overrides)->map(
+                fn (mixed $value, int|string $key) => self::value($defaults[$key] ?? null, $value),
+            ))
+            ->all();
     }
 
     private static function isMap(mixed $value): bool
