@@ -38,10 +38,10 @@ it('wont merge config when it doesnt exist', function () {
     $features->registerConfig();
 });
 
-it('merges each extra config file at its file name', function () {
+it('merges the feature config file as before alongside extra ones', function () {
     tap(mockOnDemandDisk('features/TwoWords'))
         ->put('config/two-words.php', '')
-        ->put('config/listings.php', '');
+        ->put('config/database.php', '<?php return [];');
     [$features, $provider] = mockFeatures();
 
     $provider
@@ -49,43 +49,36 @@ it('merges each extra config file at its file name', function () {
         ->once()
         ->with(featureFile('config/two-words.php'), 'two-words');
 
-    $provider
-        ->shouldReceive('mergeConfigFrom')
-        ->once()
-        ->with(featureFile('config/listings.php'), 'listings');
-
-    $features->registerConfig();
-});
-
-it('merges a dotted extra config file at the nested key', function () {
-    tap(mockOnDemandDisk('features/TwoWords'))->put('config/database.connections.php', '');
-    [$features, $provider] = mockFeatures();
-
-    $provider
-        ->shouldReceive('mergeConfigFrom')
-        ->once()
-        ->with(featureFile('config/database.connections.php'), 'database.connections');
-
     $features->registerConfig();
 });
 
 it('merges extra config files outside the config group', function () {
-    tap(mockOnDemandDisk('features/TwoWords'))->put('config/listings.php', '');
-    [$features, $provider] = mockFeatures();
+    tap(mockOnDemandDisk('features/TwoWords'))->put('config/listings.php', "<?php return ['per_page' => 10];");
+    [$features] = mockFeatures();
     $features->configGroup('admin');
 
-    $provider
-        ->shouldReceive('mergeConfigFrom')
-        ->once()
-        ->with(featureFile('config/listings.php'), 'listings');
+    $features->registerConfig();
+
+    expect(config('listings.per_page'))->toBe(10);
+});
+
+it('wont merge extra config files when config is cached', function () {
+    tap(mockOnDemandDisk('features/TwoWords'))->put('config/listings.php', "<?php return ['per_page' => 10];");
+    $app = mock(Application::class)
+        ->makePartial()
+        ->shouldReceive('configurationIsCached')->andReturn(true)
+        ->getMock();
+    [$features] = mockFeatures(app: $app);
 
     $features->registerConfig();
+
+    expect(config('listings'))->toBeNull();
 });
 
 it('adds to an app config key without replacing it', function () {
     tap(mockOnDemandDisk('features/TwoWords'))->put(
-        'config/database.connections.php',
-        "<?php return ['timezones' => ['driver' => 'sqlite', 'database' => 'timezones.sqlite']];",
+        'config/database.php',
+        "<?php return ['connections' => ['timezones' => ['driver' => 'sqlite', 'database' => 'timezones.sqlite']]];",
     );
     [$features] = mockFeatures();
     config()->set('database.connections.app', ['driver' => 'sqlite']);
@@ -99,8 +92,8 @@ it('adds to an app config key without replacing it', function () {
 
 it('lets the app override an extra config file', function () {
     tap(mockOnDemandDisk('features/TwoWords'))->put(
-        'config/database.connections.php',
-        "<?php return ['timezones' => ['driver' => 'sqlite']];",
+        'config/database.php',
+        "<?php return ['connections' => ['timezones' => ['driver' => 'sqlite']]];",
     );
     [$features] = mockFeatures();
     config()->set('database.connections.timezones', ['driver' => 'mysql']);

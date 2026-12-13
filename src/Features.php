@@ -7,6 +7,7 @@ use Edalzell\Features\Attributes\BootAfter;
 use Edalzell\Features\Attributes\ListensTo;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Events\DiscoverEvents;
 use Illuminate\Support\Arr;
@@ -296,7 +297,8 @@ class Features
     }
 
     /**
-     * Any file but the feature's own merges at its name: `database.connections.php` → `database.connections`.
+     * Any file but the feature's own merges at its name through `RecursiveConfig`, so `database.php`
+     * with a `connections.timezones` key adds a connection and keeps the app's.
      */
     public function registerConfig(): static
     {
@@ -441,12 +443,8 @@ class Features
         return $this->configFileName ?? $this->slug();
     }
 
-    private function configMergeKey(SplFileInfo $file): string
+    private function configMergeKey(): string
     {
-        if (($name = $file->getFilenameWithoutExtension()) !== $this->configFile()) {
-            return $name;
-        }
-
         return $this->join('.', $this->configGroup, $this->configFile());
     }
 
@@ -585,7 +583,24 @@ class Features
 
     private function mergeConfig(SplFileInfo $file): void
     {
-        $this->callProtected('mergeConfigFrom', $file->getPathname(), $this->configMergeKey($file));
+        if (($name = $file->getFilenameWithoutExtension()) === $this->configFile()) {
+            $this->callProtected('mergeConfigFrom', $file->getPathname(), $this->configMergeKey());
+
+            return;
+        }
+
+        $this->mergeConfigRecursively($file->getPathname(), $name);
+    }
+
+    private function mergeConfigRecursively(string $path, string $key): void
+    {
+        if ($this->app instanceof CachesConfiguration && $this->app->configurationIsCached()) {
+            return;
+        }
+
+        $config = $this->app->make('config');
+
+        $config->set($key, RecursiveConfig::merge(require $path, $config->get($key, [])));
     }
 
     /** @return array<string, string> */
