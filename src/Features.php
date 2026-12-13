@@ -295,13 +295,17 @@ class Features
         return $this;
     }
 
+    /**
+     * The feature's own file merges at `{group}.{file}`; any other file at its
+     * name, so `database.connections.php` adds to `database.connections`.
+     */
     public function registerConfig(): static
     {
-        if (! $this->has($path = $this->configRelativePath())) {
+        if (! $this->has('config')) {
             return $this;
         }
 
-        $this->callProtected('mergeConfigFrom', $this->pathTo($path), $this->configMergeKey());
+        collect($this->finder('config')->depth(0))->each($this->mergeConfig(...));
 
         return $this;
     }
@@ -438,8 +442,12 @@ class Features
         return $this->configFileName ?? $this->slug();
     }
 
-    private function configMergeKey(): string
+    private function configMergeKey(SplFileInfo $file): string
     {
+        if ($file->getFilenameWithoutExtension() !== $this->configFile()) {
+            return $file->getFilenameWithoutExtension();
+        }
+
         return $this->join('.', $this->configGroup, $this->configFile());
     }
 
@@ -574,6 +582,11 @@ class Features
         }
 
         Route::group($group, fn () => $this->callProtected('loadRoutesFrom', $path));
+    }
+
+    private function mergeConfig(SplFileInfo $file): void
+    {
+        $this->callProtected('mergeConfigFrom', $file->getPathname(), $this->configMergeKey($file));
     }
 
     /** @return array<string, string> */

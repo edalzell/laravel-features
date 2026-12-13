@@ -38,6 +38,78 @@ it('wont merge config when it doesnt exist', function () {
     $features->registerConfig();
 });
 
+it('merges each extra config file at its file name', function () {
+    tap(mockOnDemandDisk('features/TwoWords'))
+        ->put('config/two-words.php', '')
+        ->put('config/listings.php', '');
+    [$features, $provider] = mockFeatures();
+
+    $provider
+        ->shouldReceive('mergeConfigFrom')
+        ->once()
+        ->with(featureFile('config/two-words.php'), 'two-words');
+
+    $provider
+        ->shouldReceive('mergeConfigFrom')
+        ->once()
+        ->with(featureFile('config/listings.php'), 'listings');
+
+    $features->registerConfig();
+});
+
+it('merges a dotted extra config file at the nested key', function () {
+    tap(mockOnDemandDisk('features/TwoWords'))->put('config/database.connections.php', '');
+    [$features, $provider] = mockFeatures();
+
+    $provider
+        ->shouldReceive('mergeConfigFrom')
+        ->once()
+        ->with(featureFile('config/database.connections.php'), 'database.connections');
+
+    $features->registerConfig();
+});
+
+it('merges extra config files outside the config group', function () {
+    tap(mockOnDemandDisk('features/TwoWords'))->put('config/listings.php', '');
+    [$features, $provider] = mockFeatures();
+    $features->configGroup('admin');
+
+    $provider
+        ->shouldReceive('mergeConfigFrom')
+        ->once()
+        ->with(featureFile('config/listings.php'), 'listings');
+
+    $features->registerConfig();
+});
+
+it('adds to an app config key without replacing it', function () {
+    tap(mockOnDemandDisk('features/TwoWords'))->put(
+        'config/database.connections.php',
+        "<?php return ['timezones' => ['driver' => 'sqlite', 'database' => 'timezones.sqlite']];",
+    );
+    [$features] = mockFeatures();
+    config()->set('database.connections.app', ['driver' => 'sqlite']);
+
+    $features->registerConfig();
+
+    expect(config('database.connections'))
+        ->app->toBe(['driver' => 'sqlite'])
+        ->timezones->toBe(['driver' => 'sqlite', 'database' => 'timezones.sqlite']);
+});
+
+it('lets the app override an extra config file', function () {
+    tap(mockOnDemandDisk('features/TwoWords'))->put(
+        'config/database.connections.php',
+        "<?php return ['timezones' => ['driver' => 'sqlite']];",
+    );
+    [$features] = mockFeatures();
+    config()->set('database.connections.timezones', ['driver' => 'mysql']);
+
+    $features->registerConfig();
+
+    expect(config('database.connections.timezones'))->toBe(['driver' => 'mysql']);
+});
+
 it('can load migrations', function () {
     $disk = tap(mockOnDemandDisk('features/TwoWords'))->put('database/migrations/add_table.php', '');
     [$features, $provider] = mockFeatures();
