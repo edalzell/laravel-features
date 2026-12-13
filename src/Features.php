@@ -439,6 +439,12 @@ class Features
         return (new ReflectionMethod($this->provider, $method))->invoke($this->provider, ...$args);
     }
 
+    /** @return array<array-key, mixed> */
+    private function configDefaults(SplFileInfo $file): array
+    {
+        return require $this->pathTo("config/{$file->getFilename()}");
+    }
+
     private function configFile(): string
     {
         return $this->configFileName ?? $this->slug();
@@ -584,22 +590,24 @@ class Features
 
     private function mergeConfig(SplFileInfo $file): void
     {
-        if (($name = $file->getFilenameWithoutExtension()) === $this->configFile()) {
+        if ($file->getFilenameWithoutExtension() === $this->configFile()) {
             $this->callProtected('mergeConfigFrom', $this->pathTo($this->configRelativePath()), $this->configMergeKey());
 
             return;
         }
 
-        $this->mergeConfigRecursively($this->pathTo("config/{$file->getFilename()}"), $name);
+        $this->mergeConfigRecursively($file);
     }
 
-    private function mergeConfigRecursively(string $path, string $key): void
+    private function mergeConfigRecursively(SplFileInfo $file): void
     {
         if (App::configurationIsCached()) {
             return;
         }
 
-        Config::set($key, ArrayMerge::deep(require $path, Config::array($key, [])));
+        $key = $file->getFilenameWithoutExtension();
+
+        Config::set($key, ArrayMerge::deep($this->configDefaults($file), Config::array($key, [])));
     }
 
     /** @return array<string, string> */
