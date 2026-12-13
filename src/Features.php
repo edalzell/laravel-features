@@ -12,6 +12,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Events\DiscoverEvents;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -598,9 +599,7 @@ class Features
             return;
         }
 
-        $config = $this->app->make('config');
-
-        $config->set($key, ArrayMerge::deep(require $path, $config->get($key, [])));
+        Config::set($key, ArrayMerge::deep(require $path, Config::array($key, [])));
     }
 
     /** @return array<string, string> */
