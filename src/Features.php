@@ -584,12 +584,12 @@ class Features
     private function mergeConfig(SplFileInfo $file): void
     {
         if (($name = $file->getFilenameWithoutExtension()) === $this->configFile()) {
-            $this->callProtected('mergeConfigFrom', $file->getPathname(), $this->configMergeKey());
+            $this->callProtected('mergeConfigFrom', $this->pathTo($this->configRelativePath()), $this->configMergeKey());
 
             return;
         }
 
-        $this->mergeConfigRecursively($file->getPathname(), $name);
+        $this->mergeConfigRecursively($this->pathTo("config/{$file->getFilename()}"), $name);
     }
 
     private function mergeConfigRecursively(string $path, string $key): void
