@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.2.0 - 2026-12-14
+
+### 🚀 New
+
+- Support more than one config file per feature [@edalzell](https://github.com/edalzell) (#146)
+
+### 🧰 Maintenance
+
+- Test against PHP 8.6 [@edalzell](https://github.com/edalzell) (#147)
+- Bump stefanzweifel/git-auto-commit-action from 7.2.1 to 7.3.1 in the github-actions group [@[dependabot[bot]](https://github.com/apps/dependabot)](https://github.com/[dependabot[bot]](https://github.com/apps/dependabot)) (#145)
+
 ## v2.1.0 - 2026-11-20
 
 ### 🚀 New
